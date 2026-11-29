@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "mode": "experimental",
+  "calibration_id": "FITSCAN-TRIAL-TECHNICAL-SCALE",
+  "version": "experiment-v1",
+  "calibration_ref": "PARAMETER_EKSPERIMEN.md: parameter uji disetujui pengguna, BUKAN kalibrasi empiris",
+  "protocol_ref": "static/session.html CFG: protokol Tes A dan segmen pasif laptop",
+  "protocol": {
+    "n_trials": 20, "lapse_ms": 1500, "anticipatory_ms": 100,
+    "fix_min_s": 1, "fix_max_s": 2.6, "feedback_ms": 150, "passive_s": 30,
+    "colors": ["MERAH", "HIJAU", "BIRU", "KUNING"],
+    "positions": ["ATAS", "BAWAH", "KIRI", "KANAN"],
+    "keymap": {"a": "MERAH", "s": "KUNING", "d": "HIJAU", "f": "BIRU"},
+    "button_latency_ms": 0
+  },
+  "rt_fast_ms": 100,
+  "rt_slow_ms": 1500,
+  "perclos_low_pct": 0,
+  "perclos_high_pct": 100,
+  "min_correct": 5,
+  "weights": {"accuracy": 0.3333333333333333, "reaction": 0.3333333333333333, "ocular": 0.3333333333333333},
+  "weights_status": "user_approved_experiment_not_empirically_validated",
+  "note": "Hanya TEST-P01, TEST-P02, TEST-P03, TEST-P04, TEST-P05. Skor teknis sejak sesi pertama yang memenuhi syarat, bukan persentase sehat atau izin praktik. Batas RT adalah batas tugas; PERCLOS memakai rentang persentase penuh, bukan ambang kantuk."
+}

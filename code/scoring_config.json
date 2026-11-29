@@ -1,0 +1,16 @@
+{
+  "enabled": false,
+  "calibration_id": null,
+  "version": null,
+  "calibration_ref": null,
+  "protocol_ref": null,
+  "protocol": null,
+  "rt_fast_ms": null,
+  "rt_slow_ms": null,
+  "perclos_low_pct": null,
+  "perclos_high_pct": null,
+  "min_correct": null,
+  "weights": {"accuracy": 0.3333333333333333, "reaction": 0.3333333333333333, "ocular": 0.3333333333333333},
+  "weights_status": "candidate_only_not_empirically_validated",
+  "note": "DISABLED. Isi metadata, referensi kalibrasi/protokol, protokol persis, batas dan minimum jawaban benar dari kalibrasi yang disetujui sebelum mengaktifkan. Bobot sepertiga hanya kandidat, bukan hasil validasi. Bukan keputusan FIT/UNFIT."
+}

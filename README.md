@@ -1,0 +1,41 @@
+# FIT-SCAN — skrining kesiapan kerja berbasis okular
+
+Prototipe alat uji kesiapan kerja memakai webcam RGB biasa (tanpa infrared). Proyek Rekayasa Alat Berat, Politeknik Astra, 2026.
+
+Peserta mengerjakan tes reaksi berbasis warna tombol, sementara kamera membaca sinyal okular seperti PERCLOS, laju kedip, dan durasi kedip. Dua kanal itu sengaja dipisah: kanal respons memberi angka dalam milidetik, kanal pasif memberi angka dengan presisi terbatas fps kamera.
+
+## Publikasi bertahap
+
+Repositori ini dibuka sepotong-sepotong supaya tiap bagian yang tampil sudah punya uji yang lulus.
+
+| Tahap | Isi | Status |
+|---|---|---|
+| 1 | Mesin skor, konfigurasi, statistik tes, dokumen rancangan | terbit |
+| 2 | Akuisisi kamera, analisis okular, pipeline | menyusul |
+| 3 | Antarmuka kios, penyimpanan hasil, panduan deployment | menyusul |
+
+Dokumen di `docs/` sengaja dibiarkan memuat catatan auditnya sendiri. Beberapa rancangan awal sudah tidak berlaku dan ditandai di bagian atas berkas, jadi jangan membaca dokumen tanpa membaca penandanya.
+
+## Menjalankan uji tahap 1
+
+```bash
+cd code
+python -m pip install numpy
+python -m unittest test_scoring test_experimental_scoring
+```
+
+Hasil yang diharapkan: 20 uji lulus. Bagian ini tidak butuh kamera, model, maupun data peserta.
+
+## Yang perlu dipahami sebelum membaca angkanya
+
+Skor gabungan memakai bobot 1/3 untuk ketepatan, kecepatan, dan sinyal okular. Bobot itu **pilihan teknis untuk keperluan uji, bukan hasil kalibrasi empiris**, dan konfigurasi penelitiannya masih dinonaktifkan karena rujukan empirisnya belum ada. Skala yang aktif hanya untuk lima profil uji dengan rentang reaksi 100–1.500 ms.
+
+Jadi angka yang keluar dari prototipe ini belum boleh dipakai sebagai penentu kesiapan seseorang bekerja. Yang sudah diuji adalah bahwa mesin skor berjalan sesuai aturannya sendiri, bukan bahwa skornya benar secara klinis.
+
+## Anonimisasi dan cakupan
+
+Identitas peserta uji pada kode dan dokumen diganti menjadi `TEST-P01` sampai `TEST-P05`. Yang tidak disertakan: data peserta, kartu RFID, rekaman sesi, dokumen administrasi kelompok, dan rekaman lokasi kerja.
+
+## Hak penggunaan
+
+Materi ini dipublikasikan oleh pemiliknya untuk ditinjau sebagai portofolio, tanpa lisensi open-source. Untuk penggunaan ulang di luar yang diizinkan hukum atau ketentuan GitHub, mintalah izin terlebih dahulu.
