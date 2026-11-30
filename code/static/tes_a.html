@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIT-SCAN Tes A</title>
+<style>
+ /* Tema mengikuti app, tapi layar kiosk butuh kontras tinggi & besar.
+ Subyek berdiri 60 cm dari layar, jadi ukuran font bukan gaya -
+ itu parameter usability. */
+ :root {
+ --bg: #0b0f14;
+ --fg: #e8eef6;
+ --muted: #7d8da3;
+ --line: #22303f;
+ --fix: #4a5a6e;
+ --merah: #e5484d;
+ --hijau: #30a46c;
+ --biru: #3e63dd;
+ --kuning: #f5d90a;
+ }
+ * { box-sizing: border-box; margin: 0; padding: 0; }
+ html, body {
+ height: 100%;
+ background: var(--bg);
+ color: var(--fg);
+ font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+ overflow: hidden;
+ user-select: none;
+ }
+ /* WAJIB: buat atribut hidden otoritatif. Tanpa ini, "#grid{display:grid}"
+ mengalahkan display:none bawaan browser -> grid tetap tampil
+ walau ber-hidden, dan pusat visual bergeser. Lihat session.html. */
+ [hidden] { display: none !important; }
+ #stage { position: relative; height: 100%; }
+
+ /* ---- fixation ---- */
+ #fix {
+ font-size: 40vh;
+ line-height: 1;
+ color: var(--fix);
+ font-weight: 200;
+ }
+
+ /* #fix dan #grid sama-sama absolute di 50%/50% -> pusat identik */
+ #fix, #grid { position: absolute; top: 50%; left: 50%;
+ transform: translate(-50%, -50%); }
+
+ /* ---- grid stimulus 3x3 ----
+ Uratang: 4 posisi (ATAS/BAWAH/KIRI/KANAN) + kolom tengah kosong
+ supaya "+" fiksasi dan tengah layar tidak bertabrakan dengan
+ stimulus. Grid ini yang enforcing layout 3x3 Spec B2. */
+ #grid {
+ display: grid;
+ grid-template-columns: repeat(3, 1fr);
+ grid-template-rows: repeat(3, 1fr);
+ gap: 2vmin;
+ width: 92vmin;
+ height: 92vmin;
+ }
+ .cell {
+ display: grid;
+ place-items: center;
+ border-radius: 3vmin;
+ background: #0f151d;
+ border: 0.4vmin solid #131b25;
+ }
+ .cell.center { background: transparent; border-color: transparent; }
+ .cell.on { background: var(--c); border-color: var(--c); }
+
+ /* ---- chrome ---- */
+ #hud {
+ position: absolute;
+ inset: auto 0 0 0;
+ padding: 1.6vmin 2.4vmin;
+ display: flex;
+ justify-content: space-between;
+ font-size: 1.9vmin;
+ color: var(--muted);
+ font-variant-numeric: tabular-nums;
+ }
+ #banner {
+ position: absolute;
+ inset: 0 0 auto 0;
+ padding: 3vmin;
+ text-align: center;
+ font-size: 4.2vmin;
+ letter-spacing: .02em;
+ }
+ .panel {
+ display: grid;
+ place-items: center;
+ gap: 3vmin;
+ text-align: center;
+ }
+ .btn {
+ font: inherit;
+ border: .4vmin solid var(--line);
+ background: #131b25;
+ color: var(--fg);
+ padding: 2.2vmin 5vmin;
+ border-radius: 1.6vmin;
+ cursor: pointer;
+ }
+ .btn:focus-visible { outline: .5vmin solid var(--biru); outline-offset: .4vmin; }
+ .dim { color: var(--muted); font-size: 2.2vmin; }
+ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 2.4vmin; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+ <div id="banner" hidden></div>
+
+ <!-- idle -->
+ <div id="idle" class="panel">
+ <div>
+ <div style="font-size:5vmin;font-weight:600">Tes A - Uji Pilihan Warna</div>
+ <div class="dim" style="margin-top:1.5vmin">20 percobaan. Tekan tombol yang warnanya sama dengan lampu.</div>
+ </div>
+ <button class="btn" id="startBtn">Mulai</button>
+ <div class="dim">Tombol: <code>A</code> MERAH &nbsp; <code>S</code> KUNING &nbsp; <code>D</code> HIJAU &nbsp; <code>F</code> BIRU</div>
+ </div>
+
+ <!-- stimulus -->
+ <div id="trial" hidden>
+ <div id="fix" hidden>+</div>
+ <div id="grid" hidden>
+ <div class="cell" id="c-at"></div>
+ <div class="cell" data-pos="ATAS"></div>
+ <div class="cell" id="c-ka"></div>
+ <div class="cell" data-pos="KIRI"></div>
+ <div class="cell center" id="c-fix"></div>
+ <div class="cell" data-pos="KANAN"></div>
+ <div class="cell" id="c-ab"></div>
+ <div class="cell" data-pos="BAWAH"></div>
+ <div class="cell" id="c-ba"></div>
+ </div>
+ </div>
+
+ <!-- done -->
+ <div id="done" class="panel" hidden>
+ <div style="font-size:4.6vmin">Selesai</div>
+ <div class="dim" id="doneStat"></div>
+ <button class="btn" id="againBtn">Ulangi</button>
+ </div>
+
+ <div id="hud" hidden>
+ <span id="hudTrial">-</span>
+ <span id="hudFps">-</span>
+ </div>
+</div>
+
+<script>
+"use strict";
+/* ===========================================================================
+ FIT-SCAN Tes A - mesin stimulus + timing
+ ---------------------------------------------------------------------------
+ Timing INI adalah seluruhChannel 1 proyek. Tiga aturan yang tidak boleh
+ dilanggar:
+
+ 1. ONSET dicatat di dalam rAF callback, bukan setTimeout.
+ setTimeout punya jitter 1-4 ms dan meleset dari frame. rAF terikat
+ ke vsync sehingga timestamp-nya(frame-aligned.
+
+ 2. ONSET = timestamp rAF frame yang BARU menggambar stimulus.
+ Kalau stimulus digambar lalu timestamp diambil terpisah, selisihnya
+ bisa satu frame penuh (33 ms @30fps) - itu 10% dari RT normal.
+
+ 3. Button-to-computer latency dihitung sebagai KONSTAN per perangkat,
+ diukur sekali saat kalibrasi. Semua RT dikoreksi dengannya. Tanpa
+ koreksi ini, RT terukur bias konstan (tapi per-banding antar subyek
+ jadi tidak valid).
+
+ Semua timestamp memakai performance.now() (monotonic, unaffected oleh
+ perubahan jam sistem). Offset ke time.time() diukur saat start supaya
+ bisa disejajarkan dengan Pi/DB.
+ =========================================================================== */
+
+const QS = new URLSearchParams(location.search);
+const TEST = { autoplay: QS.get("autoplay")==="1", fast: QS.get("fast")==="1" };
+TEST.on = TEST.autoplay || TEST.fast;
+
+const CFG = {
+  n_trials: 20,
+ lapse_ms: 1500,
+ anticipatory_ms: 100,
+ fix_min_s: 1.0,
+ fix_max_s: 2.6,
+ feedback_ms: 150,
+ colors: ["MERAH", "HIJAU", "BIRU", "KUNING"],
+ positions: ["ATAS", "BAWAH", "KIRI", "KANAN"],
+ keymap: { "a": "MERAH", "s": "KUNING", "d": "HIJAU", "f": "BIRU" },
+ // nol = belum dikalibrasi. kiosk.py akan mengisinya saat start.
+ button_latency_ms: 0
+};
+
+const CSSVAR = { MERAH: "--merah", HIJAU: "--hijau", BIRU: "--biru", KUNING: "--kuning" };
+
+const $ = (id) => document.getElementById(id);
+const el = { idle: $("idle"), trial: $("trial"), fix: $("fix"), grid: $("grid"),
+ done: $("done"), hud: $("hud"), banner: $("banner"),
+ hudTrial: $("hudTrial"), hudFps: $("hudFps"), doneStat: $("doneStat") };
+
+const state = {
+ i: 0,
+ results: [],
+ fixationMs: 0,
+ onsetMs: null,
+ stim: null,
+ responded: false,
+ lapseTimer: null,
+ feedbackTimer: null,
+ rafId: null,
+ clockOffsetMs: 0,
+ // fps diukur dari onset frame benar-benar dipaint, bukan dari rAF dipanggil
+ frameDeltas: [],
+ lastRafTs: null,
+ nextStim: null
+};
+
+/* ---------------------------------------------------------------- util */
+
+/** Durasi acak antar trial (bukan uniform murni - pakai triangular-ish agar
+ * Distributions.mean = titik tengah tapi tetap terasa tidak terduga). */
+function randFixation() {
+  const { fix_min_s: lo, fix_max_s: hi } = CFG;
+  // MODE UJI: fixation dipendekkan. Hanya aktif dengan ?fast=1.
+  if (TEST.fast) return 45 + Math.random()*20;
+  const u = Math.random();
+  const v = Math.random() < 0.6 ? u : Math.pow(u, 0.65);
+  return (lo + v * (hi - lo)) * 1000;
+}
+
+function now() { return performance.now(); }
+
+/* Penjadwal frame. PRODUKSI: rAF (timestamp frame-aligned).
+   MODE UJI: setTimeout - Chrome headless tanpa kompositor tidak memanggil
+   rAF sehingga loop tidak bisa diuji. Lihat session.html. */
+function scheduleFrame(fn){
+  if (TEST.fast){ setTimeout(() => fn(performance.now()), 0); return null; }
+  return requestAnimationFrame(fn);
+}
+
+function clearTimers() {
+ if (state.lapseTimer) { clearTimeout(state.lapseTimer); state.lapseTimer = null; }
+ if (state.feedbackTimer) { clearTimeout(state.feedbackTimer); state.feedbackTimer = null; }
+ if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+}
+
+function say(msg) {
+ el.banner.textContent = msg;
+ el.banner.hidden = !msg;
+}
+
+/** fps nyata: dari timestamp rAF yang diberikan browser (sudah frame-aligned). */
+function noteFrame(ts) {
+ if (state.lastRafTs != null) state.frameDeltas.push(ts - state.lastRafTs);
+ state.lastRafTs = ts;
+ if (state.frameDeltas.length > 90) state.frameDeltas.shift();
+}
+
+function measureFps() {
+ const d = state.frameDeltas.filter((x) => x > 0 && x < 200);
+ if (!d.length) return null;
+ const mean = d.reduce((a, b) => a + b, 0) / d.length;
+ return mean > 0 ? 1000 / mean : null;
+}
+
+/* ---------------------------------------------------------------- stimulus */
+
+function paintStimulus() {
+ const { color, position } = state.stim;
+ const cell = el.grid.querySelector(`[data-pos="${position}"]`);
+ for (const c of el.grid.querySelectorAll(".cell.on")) c.classList.remove("on");
+ cell.classList.add("on");
+ cell.style.setProperty("--c", `var(${CSSVAR[color]})`);
+}
+
+/** Menggambar stimulus DAN mencatat onset dalam satu frame. */
+function onsetAndRecord(ts) {
+ paintStimulus();
+ // INI timestamp onset reseptif.
+ // Bukan performance.now() terpisah - itu bisa bergeser satu frame.
+ state.onsetMs = ts;
+ state.responded = false;
+
+ state.lapseTimer = setTimeout(() => {
+   if (!state.responded) recordResponse(null);
+ }, CFG.lapse_ms);
+ // MODE UJI: jawab otomatis. 150 ms supaya RT di atas ambang anticipatory.
+ if (TEST.autoplay) setTimeout(() => recordResponse(state.stim.color), 150);
+ }
+
+function showFixation() {
+ el.grid.hidden = true;
+ el.fix.hidden = false;
+ say("");
+}
+
+function showStimulus() {
+ el.fix.hidden = true;
+ el.grid.hidden = false;
+}
+
+function hideAll() {
+ el.idle.hidden = true;
+ el.trial.hidden = true;
+ el.done.hidden = true;
+ el.hud.hidden = true;
+}
+
+function pickStimulus() {
+ return {
+ color: CFG.colors[Math.floor(Math.random() * CFG.colors.length)],
+ position: CFG.positions[Math.floor(Math.random() * CFG.positions.length)]
+ };
+}
+
+/* ---------------------------------------------------------------- trial flow */
+
+function recordResponse(respColor) {
+ if (state.responded) return; // abaikan tombol kedua
+ state.responded = true;
+ if (state.lapseTimer) { clearTimeout(state.lapseTimer); state.lapseTimer = null; }
+
+ let respMs = null;
+ if (respColor !== null) {
+ // koreksi latency tombol (aturan 3)
+ respMs = now() - CFG.button_latency_ms;
+ }
+
+ // WAJIB: tanpa increment, loop tidak pernah selesai (lihat session.html)
+ state.i++;
+ state.results.push({
+   index: state.i - 1,
+ onset_ms: state.onsetMs,
+ resp_ms: respMs,
+ stim_color: state.stim.color,
+ stim_position: state.stim.position,
+ resp_color: respColor
+ });
+
+ const correct = respColor === state.stim.color;
+ // feedback minimal - hindari reward loop yang bikin subyek "terlatih"
+ // dan mengubah perilaku (lihat catatan metodologis di tes_a.py)
+ if (respColor !== null && !correct) {
+ el.grid.querySelector(`[data-pos="${state.stim.position}"]`)
+ .style.outline = "0.5vmin solid var(--merah)";
+ }
+ state.feedbackTimer = setTimeout(nextTrial, CFG.feedback_ms);
+}
+
+function nextTrial() {
+ clearTimers();
+ for (const c of el.grid.querySelectorAll(".cell")) c.style.outline = "none";
+
+ if (state.i >= CFG.n_trials) return finish();
+
+ el.hudTrial.textContent = `percobaan ${state.i + 1} / ${CFG.n_trials}`;
+
+ state.stim = pickStimulus();
+ state.fixationMs = randFixation();
+ showFixation();
+
+ // Jeda fiksasi. Pakai rAF chaining supaya kompensasi drift dan jitter
+ // setTimeout, dan supaya onset tetap frame-aligned.
+ const targetFixEnd = now() + state.fixationMs;
+ const step = () => {
+ const t = now();
+ noteFrame(t);
+ const fps = measureFps();
+ if (fps) el.hudFps.textContent = `${fps.toFixed(1)} fps`;
+ if (t >= targetFixEnd) {
+   showStimulus();
+   state.rafId = scheduleFrame(onsetAndRecord);
+ } else {
+   state.rafId = scheduleFrame(step);
+ }
+ };
+ state.rafId = scheduleFrame(step);
+}
+
+/* ---------------------------------------------------------------- finish */
+
+function finish() {
+  // MODE UJI: laporkan hasil loop ke document.title (dibaca --dump-dom)
+  if (TEST.on && QS.get("probe") === "loop") {
+    document.title = "LOOP " + JSON.stringify({
+      n_results: state.results.length,
+      indices: state.results.map(r => r.index),
+      n_trials: CFG.n_trials, finished: true, test_mode: TEST.on
+    });
+  }
+  const fps = measureFps();
+ const nLapse = state.results.filter((r) => r.resp_ms === null).length;
+ const nAnt = state.results.filter(
+ (r) => r.resp_ms !== null && (r.resp_ms - r.onset_ms) < CFG.anticipatory_ms).length;
+
+ hideAll();
+ el.done.hidden = false;
+ el.doneStat.innerHTML =
+ `tercatat ${state.results.length} percobaan &nbsp;|&nbsp; ` +
+ `lapse ${nLapse} &nbsp;|&nbsp; terlalu cepat ${nAnt} &nbsp;|&nbsp; ` +
+ `fps ${fps ? fps.toFixed(1) : "-"}`;
+
+ // simpan: window.__fitscan_payload dibaca kiosk.py / fetch/unduh
+ window.__fitscan_payload = collect();
+ window.dispatchEvent(new CustomEvent("fitscan:done", { detail: window.__fitscan_payload }));
+}
+
+function collect() {
+ const fps = measureFps();
+ return {
+ nim: (window.FITSCAN_NIM || ""),
+ session_id: (window.FITSCAN_SESSION || ""),
+ clock_offset_ms: state.clockOffsetMs,
+ fps_mean: fps ? Number(fps.toFixed(2)) : null,
+ button_latency_ms: CFG.button_latency_ms,
+ protocol: { ...CFG },
+ trials: state.results,
+ ocular: window.FITSCAN_OCULAR || {}
+ };
+}
+
+/* ---------------------------------------------------------------- input */
+
+window.addEventListener("keydown", (e) => {
+ // normalisasi: tombol fisik bisa mengirim huruf besar saat Caps Lock nyala
+ const color = CFG.keymap[String(e.key || "").toLowerCase()];
+ if (!color) return;
+ e.preventDefault();
+ // hanya durante trial yang Running
+ if (!el.trial.hidden && !el.grid.hidden) recordResponse(color);
+});
+
+function start() {
+ // selaraskan clock: performance.now() -> time.time() epoch
+ const t0 = performance.now();
+ state.clockOffsetMs = Date.now() - t0;
+
+ state.i = 0;
+ state.results = [];
+ state.frameDeltas = [];
+ state.lastRafTs = null;
+
+ hideAll();
+ el.trial.hidden = false;
+ el.hud.hidden = false;
+ showFixation();
+ say("Fokuskan pandangan ke tengah (+). Jangan bicara.");
+ setTimeout(() => say(""), 1800);
+ setTimeout(nextTrial, 1900);
+}
+
+$("startBtn").addEventListener("click", start);
+
+// MODE UJI: langsung mulai tanpa klik
+if (TEST.on) setTimeout(start, 100);
+$("againBtn").addEventListener("click", () => { hideAll(); el.idle.hidden = false; });
+
+// expose untuk smoke test
+window.__fitscan = { CFG, state, start, collect };
+</script>
+</body>
+</html>

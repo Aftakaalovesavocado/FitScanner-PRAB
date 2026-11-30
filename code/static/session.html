@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIT-SCAN | Sesi</title>
+<style>
+  /* Layar kiosk: kontras tinggi, elemen besar, subjek berdiri ~60 cm.
+     Ukuran font di sini parameter usability, bukan gaya. */
+  :root {
+    --bg:#0b0f14; --fg:#e8eef6; --muted:#7d8da3; --line:#22303f;
+    --fix:#4a5a6e; --ok:#30a46c; --warn:#f5a524; --bad:#e5484d;
+    --merah:#e5484d; --hijau:#30a46c; --biru:#3e63dd; --kuning:#f5d90a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+    font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;user-select:none}
+
+  /* WAJIB: buat atribut 'hidden' otoritatif.
+     Tanpa ini, aturan penulis seperti "#grid{display:grid}" MENGALAHKAN
+     display:none bawaan browser, sehingga elemen ber-hidden tetap tampil.
+     Gejalanya: grid dan tanda + muncul bersamaan, dan posisi pusat visual
+     berubah-ubah. Untuk tes ini itu fatal - titik fiksasi harus di posisi
+     tetap yang sama dengan pusat grid. */
+  [hidden]{display:none !important}
+
+  /* #stage TIDAK boleh display:grid dengan banyak anak - grid akan
+     menyusun anak sebagai BARIS, bukan menumpuk, sehingga #hud mendorong
+     layar ke atas dan + tidak lagi di tengah layar. */
+  #stage{position:relative;height:100%}
+  .screen{position:absolute;inset:0;display:none;place-items:center;padding:4vmin}
+  .screen.on{display:grid}
+  .panel{display:grid;gap:3vmin;text-align:center;max-width:110vmin}
+  h1{font-size:4.6vmin;font-weight:600}
+  .dim{color:var(--muted);font-size:2.3vmin;line-height:1.5}
+  .btn{font:inherit;border:.4vmin solid var(--line);background:#131b25;color:var(--fg);
+    padding:2.2vmin 5vmin;border-radius:1.6vmin;cursor:pointer;font-size:2.8vmin}
+  .btn:hover{background:#1a2532}
+  .btn.primary{border-color:var(--biru);background:#16203a}
+  .btn.danger{border-color:var(--bad)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .row{display:flex;gap:2vmin;justify-content:center;flex-wrap:wrap}
+  input[type=text]{font:inherit;font-size:3vmin;padding:2vmin 3vmin;border-radius:1.2vmin;
+    border:.4vmin solid var(--line);background:#131b25;color:var(--fg);text-align:center;
+    letter-spacing:.1em;width:40vmin}
+  input[type=range]{width:70vmin;accent-color:var(--biru)}
+  .choice{border:.4vmin solid var(--line);background:#131b25;border-radius:1.4vmin;
+    padding:2vmin 3vmin;cursor:pointer;font-size:2.4vmin;min-width:22vmin}
+  .choice.sel{border-color:var(--biru);background:#16203a}
+  .q{font-size:2.8vmin;margin-bottom:1vmin}
+  #consentBox{border:.4vmin solid var(--line);border-radius:1.4vmin;padding:3vmin;
+    text-align:left;font-size:2.2vmin;line-height:1.6;color:var(--muted);max-height:40vh;
+    overflow:auto}
+  #consentBox b{color:var(--fg)}
+  /* ---- stimulus Tes A ----
+     #fix dan #grid SAMA-SAMA absolute di 50%/50% dengan transform yang
+     sama. Itu menjamin pusat grid dan titik fiksasi berada di piksel yang
+     SAMA PERSIS, berapa pun ukuran layar. Kalau keduanya ditata terpisah,
+     + akan bergeser relatif terhadap grid dan kepatuhan gaze jadi tidak
+     konsisten antar trial. */
+  #s-tesA{padding:0}
+  #fix,#grid{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+  #grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    gap:2vmin;width:88vmin;height:88vmin}
+  .cell{display:grid;place-items:center;border-radius:3vmin;background:#0f151d;
+    border:.4vmin solid #131b25}
+  .cell.center{background:transparent;border-color:transparent}
+  .cell.on{background:var(--c);border-color:var(--c)}
+  #fix{font-size:38vh;line-height:1;color:var(--fix);font-weight:200}
+  #hud{position:absolute;inset:auto 0 0 0;padding:1.6vmin 2.4vmin;display:flex;
+    justify-content:space-between;font-size:1.9vmin;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  #banner{position:absolute;inset:0 0 auto 0;padding:3vmin;text-align:center;font-size:4vmin}
+  .big{font-size:8vmin;font-variant-numeric:tabular-nums;font-weight:600}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:2.4vmin}
+</style>
+<link rel="stylesheet" href="results.css">
+<link rel="stylesheet" href="session-design.css">
+<link rel="stylesheet" href="profiles.css">
+<link rel="stylesheet" href="app-light.css">
+<style>
+#rfidPanel {display:none} body[data-reader="on"] #rfidPanel {display:grid;gap:.7rem}
+body[data-reader="on"] #manualIdentity, #rfidPanel [hidden] {display:none!important}
+#rfidName {font-size:clamp(1.45rem,3vw,2.3rem);line-height:1.2} #rfidName:empty {display:none}
+/* Mode panel: panduan tombol berupa warna, bukan huruf keyboard.
+   Specificity harus mengalahkan app-light.css yang mewarnai .key-guide kbd
+   pada semua layar non-tes; karena itu selektornya memakai body + .panel
+   + .sw (4 kelas) agar tidak perlu !important. */
+.key-guide.panel kbd{display:block;width:52px;height:14px;margin:0 auto 6px;border:0;border-radius:4px;padding:0}
+body .key-guide.panel kbd.sw.merah{background:var(--merah)}
+body .key-guide.panel kbd.sw.kuning{background:var(--kuning)}
+body .key-guide.panel kbd.sw.hijau{background:var(--hijau)}
+body .key-guide.panel kbd.sw.biru{background:var(--biru)}
+</style>
+</head>
+<body data-screen="id">
+<header id="sessionHeader" class="session-chrome">
+  <a class="brand" href="/" aria-label="FIT-SCAN halaman awal"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M6 11V6h5M21 6h5v5M26 21v5h-5M11 26H6v-5" stroke="currentColor" stroke-width="2"/><path d="M8 16s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5Z" stroke="currentColor" stroke-width="1.5"/><circle cx="16" cy="16" r="2" fill="currentColor"/></svg></span><span>FIT<span class="brand-dash">-</span>SCAN<small>KESIAPAN PRAKTIK</small></span></a>
+  <div class="header-context"><span class="header-rule"></span>PRAB <span class="header-slash">/</span> Stasiun pengujian</div>
+  <span class="mode-tag">PROTOTIPE · LOKAL</span>
+</header>
+<aside id="phaseNav" class="session-chrome" aria-label="Tahapan sesi">
+  <div class="rail-heading">ALUR SESI</div>
+  <ol class="phase-list">
+    <li data-phase="id" aria-current="step"><span class="phase-no">01</span><span>Identitas<small>Kenali peserta</small></span></li>
+    <li data-phase="consent"><span class="phase-no">02</span><span>Persetujuan<small>Pahami penggunaan data</small></span></li>
+    <li data-phase="kss"><span class="phase-no">03</span><span>Kondisi awal<small>Tidur & rasa kantuk</small></span></li>
+    <li data-phase="tesA"><span class="phase-no">04</span><span>Tes respons<small>Pilihan warna</small></span></li>
+    <li data-phase="passive"><span class="phase-no">05</span><span>Observasi<small>Rileks menghadap kamera</small></span></li>
+    <li data-phase="done"><span class="phase-no">06</span><span>Hasil sesi<small>Ringkasan pengukuran</small></span></li>
+  </ol>
+  <div class="rail-note"><span class="note-mark">i</span><p>Pengukuran untuk pengembangan.<br><strong>Bukan keputusan izin praktik.</strong></p></div>
+</aside>
+<footer id="sessionFooter" class="session-chrome"><span>PROYEK REKAYASA ALAT BERAT</span><span>Profil uji / identitas manual · Bukan login</span></footer>
+<div id="stage">
+  <div id="banner" hidden></div>
+
+  <!-- 1. IDENTITAS -->
+  <div class="screen on" id="s-id">
+    <div class="panel welcome-grid">
+      <section class="welcome-copy">
+        <p class="eyebrow"><span></span> FIT-SCAN / SESI BARU</p>
+        <h1>Kenali kondisi.<br><span>Mulai dengan terukur.</span></h1>
+        <p class="lead">Pengukuran respons dan aktivitas kelopak mata sebelum praktik. Ikuti instruksi, satu tahap setiap kali.</p>
+        <div class="protocol-strip"><span><b>20</b> percobaan warna</span><span><b>30 dtk</b> observasi</span><span><b>2</b> kanal pengukuran</span></div>
+        <section class="identity-form" id="rfidPanel" aria-label="Identitas kartu">
+          <p id="panelState" hidden aria-live="polite"></p><strong>Kartu peserta</strong><p id="rfidStatus" role="status">Menghubungkan reader…</p>
+          <strong id="rfidName" aria-live="polite"></strong><small id="rfidTime"></small>
+          <button type="button" class="btn primary" id="rfidYes" hidden>Ya, ini saya</button>
+          <button type="button" class="btn" id="rfidNo" hidden>Bukan saya / Batal</button>
+          <p class="field-help">Tap kartu tidak mencatat kehadiran dan tidak memulai tes.</p>
+        </section>
+        <div class="identity-form" id="manualIdentity">
+          <label for="participantSelect">Peserta uji lokal <span>PENGEMBANGAN</span></label>
+          <select id="participantSelect" aria-describedby="profileHint"><option value="">Input manual (NIM / ID uji)</option></select>
+          <p id="profileHint" class="field-help" role="status">Memuat profil uji… Input manual tetap tersedia.</p>
+          <label for="inNim">Nomor induk mahasiswa <span>NIM</span></label>
+          <input type="text" id="inNim" inputmode="text" placeholder="Masukkan NIM atau ID uji" autocomplete="off" maxlength="20" aria-describedby="idHint identityHelp">
+          <p id="identityHelp" class="field-help">Profil ini bukan akun keamanan atau login. Pilih namamu untuk uji pengembangan, atau gunakan input manual.</p>
+          <button class="btn primary" id="btnNim">Lanjut ke persetujuan <span aria-hidden="true">↗</span></button>
+          <div class="dim" id="idHint" role="alert"></div>
+        </div>
+        <a class="operator-link" href="/results">Riwayat hasil <span>KHUSUS OPERATOR ↗</span></a>
+      </section>
+      <aside class="instrument-card" aria-label="Penjelasan dua kanal pengukuran">
+        <div class="instrument-top"><span>DUA KANAL. SATU SESI.</span><span class="instrument-index">FS / 01</span></div>
+        <div class="scan-illustration" aria-hidden="true">
+          <svg viewBox="0 0 320 230" fill="none"><g stroke="#303a47"><path d="M30 30h260v170H30zM30 115h260M160 30v170" stroke-dasharray="3 7"/><circle cx="160" cy="115" r="82"/><circle cx="160" cy="115" r="63"/></g><path d="M62 69V47h22M236 47h22v22M258 161v22h-22M84 183H62v-22" stroke="#e9b65f" stroke-width="2"/><path d="M80 115s30-35 80-35 80 35 80 35-30 35-80 35-80-35-80-35Z" stroke="#c9d0d7" stroke-width="1.5"/><circle cx="160" cy="115" r="25" stroke="#e9b65f" stroke-width="2"/><circle cx="160" cy="115" r="9" fill="#e9b65f"/><path d="M151 115h18M160 106v18" stroke="#131a22"/><circle cx="80" cy="115" r="3" fill="#c9d0d7"/><circle cx="240" cy="115" r="3" fill="#c9d0d7"/></svg>
+          <span>ILUSTRASI PENGUKURAN · BUKAN PRATINJAU KAMERA</span>
+        </div>
+        <div class="channel-row"><span class="channel-id">01</span><div><strong>Respons pilihan warna</strong><p>Tekan tombol sesuai warna stimulus.</p></div></div>
+        <div class="key-guide" aria-label="Pemetaan tombol"><span><kbd>A</kbd>Merah</span><span><kbd>S</kbd>Kuning</span><span><kbd>D</kbd>Hijau</span><span><kbd>F</kbd>Biru</span></div>
+        <div class="channel-row"><span class="channel-id">02</span><div><strong>Aktivitas kelopak mata</strong><p>Rileks menghadap kamera, kedip seperti biasa.</p></div></div>
+        <p class="instrument-foot">Hasil berupa metrik pengukuran.<br>Bukan diagnosis atau keputusan izin praktik.</p>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 2. CONSENT -->
+  <div class="screen" id="s-consent">
+    <div class="panel consent-panel">
+      <div class="section-title"><p class="eyebrow">02 / PERSETUJUAN</p><h1>Pahami sebelum memulai.</h1><p class="lead">Baca penggunaan data pada prototipe ini, lalu tentukan apakah kamu ingin melanjutkan.</p></div>
+      <p id="rfidConfirmed" role="status" hidden></p>
+      <div id="consentBox" class="consent-grid">
+        <section><span class="consent-index">01 / PENGUKURAN</span><h2>Apa yang dicatat?</h2><p>Waktu reaksi, pilihan tombol, metrik kelopak mata dari kamera, dan jawaban mengenai tidur, kafein, serta rasa kantuk.</p></section>
+        <section><span class="consent-index">02 / PRIVASI</span><h2>Bukan pengenalan wajah.</h2><p>Alur kiosk tidak menyimpan video atau foto wajah. Identitas berasal dari kartu yang kamu konfirmasi, profil uji yang dipilih, atau NIM yang kamu isi. Kamera digunakan untuk menghitung landmark dan metrik mata.</p></section>
+        <section><span class="consent-index">03 / PENYIMPANAN</span><h2>Hasil tersimpan lokal.</h2><p>Identitas dan hasil individu dapat dilihat pada panel operator di perangkat ini. Panel belum memiliki login; akses harus dibatasi kepada pihak yang berwenang.</p></section>
+        <section><span class="consent-index">04 / BATAS PENGGUNAAN</span><h2>Bukan keputusan praktik.</h2><p>Versi ini belum terhubung ke absensi atau nilai. Memilih Batal pada tahap ini tidak menyimpan sesi tes. Hasil tidak otomatis menentukan izin praktik.</p></section>
+      </div>
+      <div class="consent-actions"><p>Dengan melanjutkan, kamu menyetujui pencatatan data sesi sesuai penjelasan di atas.</p><div class="row"><button class="btn danger" id="btnBatal">Batal</button><button class="btn primary" id="btnConsent">Saya setuju &amp; lanjut <span aria-hidden="true">→</span></button></div></div>
+    </div>
+  </div>
+
+  <!-- 3. KONDISI / KSS -->
+  <div class="screen" id="s-kss">
+    <div class="panel conditions-panel">
+      <div class="section-title"><p class="eyebrow">03 / KONDISI AWAL</p><h1>Bagaimana kondisimu hari ini?</h1><p class="lead">Jawab sesuai yang kamu alami. Tidak ada jawaban benar atau salah.</p></div>
+      <div class="question-grid">
+        <section class="question-card"><span class="question-number">01 / WAKTU TIDUR</span><div class="q" id="sleepLabel">Terakhir tidur jam berapa?</div><div class="row" id="qSleep" role="group" aria-labelledby="sleepLabel">
+          <button type="button" class="choice" data-v="before22" aria-pressed="false">Sebelum 22:00</button>
+          <button type="button" class="choice" data-v="22to00" aria-pressed="false">22:00 – 00:00</button>
+          <button type="button" class="choice" data-v="00to02" aria-pressed="false">00:00 – 02:00</button>
+          <button type="button" class="choice" data-v="after02" aria-pressed="false">Setelah 02:00</button>
+        </div></section>
+        <section class="question-card"><span class="question-number">02 / DURASI TIDUR</span><div class="q" id="durationLabel">Kira-kira tidur berapa lama?</div><div class="row" id="qDur" role="group" aria-labelledby="durationLabel">
+          <button type="button" class="choice" data-v="lt4" aria-pressed="false">&lt; 4 jam</button>
+          <button type="button" class="choice" data-v="4to6" aria-pressed="false">4 – 6 jam</button>
+          <button type="button" class="choice" data-v="6to8" aria-pressed="false">6 – 8 jam</button>
+          <button type="button" class="choice" data-v="gt8" aria-pressed="false">&gt; 8 jam</button>
+        </div></section>
+        <section class="question-card"><span class="question-number">03 / RASA KANTUK</span><div class="kss-heading"><label class="q" for="qKss">Seberapa mengantuk sekarang?</label><span id="kssVal" class="kss-value">5</span></div>
+          <input type="range" id="qKss" min="1" max="9" step="1" value="5" aria-describedby="kssHelp">
+          <div class="range-labels"><span>1 · Sangat segar</span><span>9 · Sangat mengantuk</span></div>
+          <p id="kssHelp" class="field-help">Geser penanda untuk memilih jawabanmu.</p>
+        </section>
+        <section class="question-card"><span class="question-number">04 / KAFEIN</span><div class="q" id="caffeineLabel">Minum kafein hari ini?</div><p class="field-help">Contohnya kopi, teh, atau minuman energi.</p><div class="row" id="qCaf" role="group" aria-labelledby="caffeineLabel">
+          <button type="button" class="choice" data-v="ya" aria-pressed="false">Ya</button>
+          <button type="button" class="choice" data-v="tidak" aria-pressed="false">Tidak</button>
+        </div></section>
+      </div>
+      <div class="form-actions"><div class="dim" id="kssHint" role="status">Lengkapi keempat jawaban untuk melanjutkan.</div><button class="btn primary" id="btnKss" disabled>Lanjut ke tes warna <span aria-hidden="true">→</span></button></div>
+    </div>
+  </div>
+
+  <!-- 4. TES A -->
+  <div class="screen" id="s-tesA">
+    <div id="fix" hidden>+</div>
+    <div id="grid" hidden>
+      <div class="cell"></div><div class="cell" data-pos="ATAS"></div><div class="cell"></div>
+      <div class="cell" data-pos="KIRI"></div><div class="cell center"></div>
+      <div class="cell" data-pos="KANAN"></div>
+      <div class="cell"></div><div class="cell" data-pos="BAWAH"></div><div class="cell"></div>
+    </div>
+  </div>
+
+  <!-- 5. PASIF -->
+  <div class="screen" id="s-passive">
+    <div class="panel passive-panel">
+      <p class="eyebrow">05 / OBSERVASI KELOPAK MATA</p>
+      <h1>Ambil jeda. Tetap rileks.</h1>
+      <div class="dim">Hadapkan wajah ke kamera dan kedip seperti biasa.<br>Tidak perlu menekan tombol selama segmen ini.</div>
+      <div class="countdown-frame"><div class="big" id="passCount">30</div><span class="countdown-unit">DETIK · PANDUAN RILEKS</span></div>
+      <div class="passive-reminder">Tetap di posisi sampai hasil sesi muncul.</div>
+      <p class="field-help">Waktu di layar adalah panduan. Pengolahan hasil dapat berlanjut setelah angka mencapai nol.</p>
+    </div>
+  </div>
+
+  <!-- 6. SELESAI -->
+  <div class="screen" id="s-done">
+    <div class="panel">
+      <p class="eyebrow">06 / RINGKASAN SESI</p>
+      <h1 id="doneTitle">Hasil sesi</h1>
+      <div class="dim" id="doneMsg">Terima kasih. Data sesi ini sudah tercatat.</div>
+      <div id="doneDetail" aria-live="polite"></div>
+      <div id="resultLinks" hidden><a id="resultDetailLink" href="/results">Detail hasil sesi</a><a href="/results">Riwayat operator</a></div>
+      <button class="btn" id="btnAgain">Sesi Berikutnya</button>
+    </div>
+  </div>
+
+  <div id="hud" hidden>
+    <span id="hudTrial">-</span>
+    <span id="hudFps">-</span>
+  </div>
+</div>
+
+<script src="results-ui.js"></script>
+<script src="session-lock.js?v=rfid1"></script>
+<script src="rfid-ui.js?v=1"></script>
+<script>
+"use strict";
+/* ===========================================================================
+   FIT-SCAN — halaman sesi (consent -> KSS -> Tes A -> pasif -> selesai)
+
+   PROTOKOL harus IDENTIK dengan tes_a.html dan tes_a.py.
+   test_protocol_sync.py memeriksa kesamaan ketiganya supaya tidak melenceng.
+
+   ATURAN TIMING KANAL 1 (tidak boleh dilanggar):
+     1. onset dicatat DI DALAM callback rAF, bukan setTimeout
+     2. onset = timestamp rAF frame yang BARU menggambar stimulus
+     3. latensi tombol dikoreksi sebagai konstanta per perangkat
+   =========================================================================== */
+
+const CFG = {
+  n_trials: 20,
+  lapse_ms: 1500,
+  anticipatory_ms: 100,
+  fix_min_s: 1.0,
+  fix_max_s: 2.6,
+  feedback_ms: 150,
+  passive_s: 30,
+  colors: ["MERAH", "HIJAU", "BIRU", "KUNING"],
+  positions: ["ATAS", "BAWAH", "KIRI", "KANAN"],
+  // Tombol panel. A/S/D/F = home row, jadi subjek bisa menekan tanpa
+  // mengangkat tangan (pola sama dengan WASD). Urutan warnanya
+  // MERAH-KUNING-HIJAU-BIRU mengikuti urutan logis, bukan abjad.
+  keymap: { "a": "MERAH", "s": "KUNING", "d": "HIJAU", "f": "BIRU" },
+  button_latency_ms: 0
+};
+const CSSVAR = { MERAH:"--merah", HIJAU:"--hijau", BIRU:"--biru", KUNING:"--kuning" };
+const QS = new URLSearchParams(location.search);
+
+const $ = (id) => document.getElementById(id);
+const S = {
+  autoplay: QS.get("autoplay") === "1",
+  fast: QS.get("fast") === "1",
+  get test_mode(){ return this.autoplay || this.fast; },
+  nim: QS.get("nim") || "",
+  participantId: null,
+  consent: false, consent_ts: null,
+  sleep_window: null, sleep_duration: null, kss: null, caffeine: null,
+  sessionId: QS.get("session") || "",
+  results: [], i: 0, onsetMs: null, stim: null, responded: false,
+  lapseTimer: null, feedbackTimer: null, rafId: null,
+  clockOffsetMs: 0, frameDeltas: [], lastRafTs: null,
+  startedAt: null
+};
+
+function show(which) {
+  for (const el of document.querySelectorAll(".screen")) el.classList.remove("on");
+  const t = $("s-" + which); if (t) t.classList.add("on");
+  document.body.dataset.screen = which;
+  const phases = ['id','consent','kss','tesA','passive','done'];
+  for (const item of document.querySelectorAll('[data-phase]')) {
+    const current = item.dataset.phase === which;
+    if (current) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    item.classList.toggle('passed', phases.indexOf(item.dataset.phase) < phases.indexOf(which));
+  }
+}
+function now(){ return performance.now(); }
+
+/* Penjadwal frame.
+   PRODUKSI : requestAnimationFrame - timestamp-nya frame-aligned (ATURAN 1&2).
+   MODE UJI : setTimeout. Chrome headless tanpa kompositor TIDAK memanggil
+              rAF, sehingga loop berbasis rAF tidak bisa diuji di sana.
+              Timestamp tetap performance.now(); akurasi timing diuji
+              terpisah oleh test_timing.mjs, yang di sini hanya soal
+              APAKAH LOOP MAJU DAN BERHENTI. */
+function scheduleFrame(fn){
+  if (S.fast){ setTimeout(() => fn(performance.now()), 0); return null; }
+  return requestAnimationFrame(fn);
+}
+function clearTimers(){
+  if (S.lapseTimer){clearTimeout(S.lapseTimer);S.lapseTimer=null;}
+  if (S.feedbackTimer){clearTimeout(S.feedbackTimer);S.feedbackTimer=null;}
+  if (S.rafId){cancelAnimationFrame(S.rafId);S.rafId=null;}
+}
+/* Dua fungsi terpisah, dan itu disengaja.
+   say()     -> textContent. Untuk pesan biasa. Kalau diberi tag HTML,
+                tag-nya akan TERCETAK MENTAH di layar (kejadian nyata:
+                instruksi tombol menampilkan "<br>" dan "&nbsp;").
+   sayHTML() -> innerHTML. HANYA untuk markup yang ditulis literal di kode
+                ini. JANGAN pernah masukkan data dari pengguna/URL. */
+function say(m){ const b=$("banner"); b.textContent=m; b.hidden=!m; }
+function sayHTML(h){ const b=$("banner"); b.innerHTML=h; b.hidden=!h; }
+function noteFrame(ts){ if(S.lastRafTs!=null) S.frameDeltas.push(ts-S.lastRafTs);
+  S.lastRafTs=ts; if(S.frameDeltas.length>90) S.frameDeltas.shift(); }
+function measureFps(){ const d=S.frameDeltas.filter(x=>x>0&&x<200);
+  if(!d.length) return null; const m=d.reduce((a,b)=>a+b,0)/d.length; return m>0?1000/m:null; }
+function randFixation(){
+  // MODE UJI: fixation dipendekkan supaya loop 20 trial selesai dalam
+  // hitungan detik. HANYA aktif dengan ?fast=1. Tidak pernah dipakai
+  // di sesi nyata, dan hasilnya ditandai test_run supaya tidak masuk
+  // dataset. Akurasi timing tetap diuji terpisah oleh test_timing.mjs.
+  if (S.fast) return 45 + Math.random()*20;
+  const u=Math.random();
+  const v=Math.random()<0.6?u:Math.pow(u,0.65);
+  return (CFG.fix_min_s + v*(CFG.fix_max_s-CFG.fix_min_s))*1000; }
+
+/* ---------------- lompat layar (untuk uji/demo) ----------------
+   ?screen=tesA|kss|consent|passive  melompat langsung ke layar itu.
+   Dipakai test_tata_letak.mjs dan untuk demo tanpa menjalankan alur penuh.
+   TIDAK dipakai di lapangan - alur normal selalu mulai dari identitas. */
+(function jump(){
+  const s = QS.get("screen");
+  if (!s || document.body.dataset.reader === "on") return;
+  S.nim = S.nim || "TES";
+  S.consent = true; S.sleep_window="22to00"; S.sleep_duration="6to8";
+  S.kss = 5; S.caffeine = "tidak";
+  if (s === "tesA") {
+    show("tesA"); $("hud").hidden=false; $("fix").hidden=false;
+    $("grid").hidden=true;
+    // MODE UJI: langsung jalankan loop tanpa menunggu tombol KSS.
+    // Tanpa ini, ?screen=tesA hanya menampilkan layar kosong.
+    if (S.test_mode) setTimeout(()=>QS.get('probe')==='loop'?startTesA():beginTesA(),100);
+  }
+  else if (["consent","kss","passive","done"].includes(s)) show(s);
+})();
+
+/* ---------------- 1. identitas ---------------- */
+if (S.nim) { $("inNim").value = S.nim; }
+let trialProfiles = [], manualIdentity = $("inNim").value;
+function selectParticipant(){
+  const profile = trialProfiles.find(p => p.participant_id === $("participantSelect").value);
+  if (profile) {
+    if (!$("inNim").readOnly) manualIdentity = $("inNim").value;
+    $("inNim").value = profile.participant_id;
+    $("profileHint").textContent = `${profile.participant_name} · ${profile.total_attempts} percobaan tercatat · ${profile.valid_sessions} / 7 sesi valid teknis. Uji pengembangan, bukan baseline riset.`;
+  } else {
+    if ($("inNim").readOnly) $("inNim").value = manualIdentity;
+    $("profileHint").textContent = 'Input manual aktif. Profil uji bukan login atau verifikasi identitas.';
+  }
+  $("inNim").readOnly = Boolean(profile);
+  S.participantId = profile ? profile.participant_id : null;
+}
+$("participantSelect").addEventListener('change', selectParticipant);
+(async function loadParticipants(){
+  if (document.body.dataset.reader === "on") return;
+  const controller = new AbortController(), timer = setTimeout(()=>controller.abort(), 5000);
+  try {
+    const response = await fetch('/api/participants', {cache:'no-store', signal:controller.signal});
+    if (!response.ok) throw new Error('Profil tidak tersedia');
+    const data = await response.json();
+    if (!Array.isArray(data.participants) || !data.participants.length || data.participants.some(p => typeof p.participant_id !== 'string' || typeof p.participant_name !== 'string')) throw new Error('Format profil tidak valid');
+    trialProfiles = data.participants;
+    for (const p of trialProfiles) {
+      const option = document.createElement('option'); option.value = p.participant_id;
+      option.textContent = p.participant_name; $("participantSelect").append(option);
+    }
+    $("profileHint").textContent = 'Pilih nama untuk mencatat progres uji per orang. Tidak ada kata sandi.';
+  } catch (_) {
+    $("profileHint").textContent = 'Profil uji tidak tersedia. Gunakan input manual; mulai ulang server bila perlu.';
+  } finally { clearTimeout(timer); }
+})();
+const sessionLock=createSessionLock({onLost:message=>{
+  clearTimers();
+  if(document.body.dataset.screen==='passive')return; // Active backend work owns its lifetime.
+  $("doneTitle").textContent="Sesi terputus";
+  $("doneMsg").textContent=message;
+  $("doneDetail").textContent="Percobaan ini tidak dilanjutkan. Mulai sesi baru dari halaman awal.";
+  $("resultLinks").hidden=true;
+  show('done');
+}});
+window.addEventListener('pagehide',()=>{sessionLock.release({beacon:true});});
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+$("btnNim").addEventListener("click", async () => {
+  if (document.body.dataset.reader === "on") return;
+  const v = $("inNim").value.trim();
+  if (!/^[0-9A-Za-z._-]{3,20}$/.test(v)) {
+    $("idHint").textContent = "NIM tidak valid (3-20 karakter huruf/angka).";
+    return;
+  }
+  S.nim = v;
+  $("btnNim").disabled=true;
+  $("idHint").textContent="Memeriksa ketersediaan perangkat…";
+  try { await sessionLock.claim(); $("idHint").textContent=""; show("consent"); }
+  catch(err){$("idHint").textContent=err.message||"Tidak dapat menghubungi server. Coba lagi.";}
+  finally {$("btnNim").disabled=false;}
+});
+$("inNim").addEventListener("keydown", e => { if (e.key==="Enter") $("btnNim").click(); });
+
+if (document.body.dataset.reader === 'on') {
+  document.querySelector('#sessionFooter span:last-child').textContent='Kartu peserta uji · Bukan login';
+  setupRfid(async ticket => {
+    const {profile}=await sessionLock.claim({rfid_ticket:ticket});
+    S.nim=S.participantId=profile.participant_id;
+    $('rfidConfirmed').textContent='Identitas dikonfirmasi: '+profile.participant_name;
+    $('rfidConfirmed').hidden=false; show('consent');
+  });
+}
+/* ---------------- 2. consent ---------------- */
+$("btnConsent").addEventListener("click", () => {
+  if(!sessionLock.held)return;
+  S.consent = true; S.consent_ts = new Date().toISOString();
+  // Panaskan kamera di background selagi subjek mengisi KSS & Tes A,
+  // sehingga saat masuk layar Rileks 30 Detik kamera sudah siap (0.0s delay).
+  if(!fitPanel)fetch("/api/warmup-camera?owner_token="+encodeURIComponent(sessionLock.token)).catch(()=>{});
+  show("kss");
+});
+$("btnBatal").addEventListener("click", () => {
+  // Batal = NOL data. Tidak ada baris absensi, tidak ada rekaman.
+  sessionLock.release();
+  S.consent = false;
+  $("doneTitle").textContent = "Dibatalkan";
+  $("doneMsg").textContent = "Sesi tes tidak disimpan. Isi NIM kembali jika ingin memulai sesi baru.";
+  $("doneDetail").textContent = "";
+  show("done");
+});
+
+/* ---------------- 3. KSS ---------------- */
+function bindChoices(groupId, key) {
+  const g = $(groupId);
+  g.addEventListener("click", e => {
+    const c = e.target.closest(".choice"); if (!c) return;
+    for (const x of g.querySelectorAll(".choice")) { x.classList.remove("sel"); x.setAttribute('aria-pressed','false'); }
+    c.classList.add("sel"); c.setAttribute('aria-pressed','true'); S[key] = c.dataset.v; checkKss();
+  });
+}
+bindChoices("qSleep","sleep_window");
+bindChoices("qDur","sleep_duration");
+bindChoices("qCaf","caffeine");
+$("qKss").addEventListener("input", e => {
+  S.kss = Number(e.target.value); $("kssVal").textContent = S.kss; checkKss();
+});
+function checkKss(){
+  const ok = S.sleep_window && S.sleep_duration && S.caffeine && S.kss;
+  $("btnKss").disabled = !ok;
+  $("kssHint").textContent = ok ? "Semua jawaban terisi. Siap melanjutkan." : "Lengkapi keempat jawaban untuk melanjutkan.";
+}
+const fitPanel = document.body.dataset.panel === "on" ? createFitPanel() : null;
+/* Di mode panel, subjek memakai empat tombol fisik berwarna - bukan keyboard.
+   Panduan huruf A/S/D/F hanya benar untuk mode laptop, jadi di sini diganti
+   dengan contoh warna. Pemetaan huruf tetap dipakai internal (CFG.keymap). */
+if (fitPanel) {
+  const guide = document.querySelector('.key-guide');
+  if (guide) {
+    guide.classList.add('panel');
+    guide.setAttribute('aria-label', 'Empat tombol berwarna');
+    guide.innerHTML = '<span><kbd class="sw merah"></kbd>Merah</span>'
+      + '<span><kbd class="sw kuning"></kbd>Kuning</span>'
+      + '<span><kbd class="sw hijau"></kbd>Hijau</span>'
+      + '<span><kbd class="sw biru"></kbd>Biru</span>';
+  }
+}
+async function beginTesA(){
+  if(sessionLock.lost)return;
+  $("btnKss").disabled=true;
+  try{
+    if(!sessionLock.held)await sessionLock.claim();
+    if(await sessionLock.heartbeat()){
+      if(fitPanel){try{await fitPanel.prepare();}catch(err){$("kssHint").textContent=err.message;return;}}
+      startTesA();if(fitPanel)fitPanel.start();
+    }
+    else if(!sessionLock.lost)$("kssHint").textContent="Koneksi ke server terganggu. Coba lagi sebelum memulai tes.";
+  }catch(err){show('id');$("idHint").textContent=err.message;}
+  finally{$("btnKss").disabled=false;}
+}
+$("btnKss").addEventListener("click", beginTesA);
+
+/* ---------------- 4. Tes A ---------------- */
+function paintStimulus(){
+  const cell = document.querySelector(`#grid [data-pos="${S.stim.position}"]`);
+  for (const c of document.querySelectorAll(".cell.on")) c.classList.remove("on");
+  cell.classList.add("on"); cell.style.setProperty("--c", `var(${CSSVAR[S.stim.color]})`);
+}
+function onsetAndRecord(ts){
+  paintStimulus();
+  S.onsetMs = ts;                       // ATURAN 1 & 2: onset = timestamp rAF
+  S.responded = false;
+  S.lapseTimer = setTimeout(() => { if(!S.responded) recordResponse(null); }, CFG.lapse_ms);
+  // MODE UJI: jawab otomatis dengan warna BENAR. Jeda 150 ms dipilih supaya
+  // RT tetap di atas ambang anticipatory (100 ms) - kalau lebih pendek,
+  // semua trial akan dibuang sebagai anticipatory dan uji jadi kosong.
+  if (S.autoplay) setTimeout(() => recordResponse(S.stim.color), 150);
+}
+function showFixation(){ $("grid").hidden = true; $("fix").hidden = false; say(""); }
+function showStimulus(){ $("fix").hidden = true; $("grid").hidden = false; }
+function pickStimulus(){
+  return { color: CFG.colors[Math.floor(Math.random()*CFG.colors.length)],
+           position: CFG.positions[Math.floor(Math.random()*CFG.positions.length)] };
+}
+function recordResponse(respColor, panelMs=null, piMs=null){
+  if(sessionLock.lost)return;
+  if (S.responded) return;             // abaikan tombol kedua
+  S.responded = true;
+  if (S.lapseTimer){ clearTimeout(S.lapseTimer); S.lapseTimer=null; }
+  const respMs = (respColor===null) ? null : (panelMs ?? (now() - CFG.button_latency_ms)); // ATURAN 3
+  S.results.push({ index:S.i, onset_ms:S.onsetMs, resp_ms:respMs,
+    ...(piMs===null?{}:{panel_pi_ms:piMs}), stim_color:S.stim.color, stim_position:S.stim.position, resp_color:respColor });
+  // WAJIB. Tanpa ini loop berjalan selamanya di percobaan 1: nextTrial
+  // memeriksa `S.i >= n_trials` dan itu tidak pernah benar.
+  S.i++;
+  const cell = document.querySelector(`#grid [data-pos="${S.stim.position}"]`);
+  if (respColor!==null && respColor!==S.stim.color) cell.style.outline="0.5vmin solid var(--merah)";
+  S.feedbackTimer = setTimeout(nextTrial, CFG.feedback_ms);
+}
+function nextTrial(){
+  if(sessionLock.lost || S.panelStopped)return;
+  S.onsetMs=null;
+  clearTimers();
+  for (const c of document.querySelectorAll(".cell")) c.style.outline="none";
+  if (S.i >= CFG.n_trials) return finishTesA();
+  $("hudTrial").textContent = `percobaan ${S.i+1} / ${CFG.n_trials}`;
+  if (QS.get("probe") === "loop") document.title = `LOOP-PROGRESS ${S.i}`;
+  S.stim = pickStimulus(); showFixation();
+  const targetFixEnd = now() + randFixation();
+  const step = () => {
+    if(sessionLock.lost)return;
+    const t = now(); noteFrame(t);
+    const fps = measureFps(); if (fps) $("hudFps").textContent = `${fps.toFixed(1)} fps`;
+    if (t >= targetFixEnd) {
+      showStimulus();
+      S.rafId = scheduleFrame(onsetAndRecord);
+    } else { S.rafId = scheduleFrame(step); }
+  };
+  S.rafId = scheduleFrame(step);
+}
+function startTesA(){
+  if(sessionLock.lost)return;
+  clearTimers();
+  S.clockOffsetMs = Date.now() - performance.now();
+  S.startedAt = new Date().toISOString();
+  S.i=0; S.results=[]; S.frameDeltas=[]; S.lastRafTs=null;
+  show("tesA"); $("hud").hidden=false;
+  $("fix").hidden=false; $("grid").hidden=true;
+  // Pemetaan tombol HARUS ditampilkan sebelum trial pertama. Tanpa ini
+  // subjek menebak-nebak, dan error rate jadi mengukur kebingungan,
+  // bukan mengukur fungsi kognitif.
+  sayHTML(fitPanel
+    ? "<span style='font-size:3.2vmin'>Tekan tombol berwarna yang SAMA dengan warna lampu.</span><br>"
+      + "<span style='font-size:2.6vmin;color:var(--muted)'>"
+      + "Merah · Kuning · Hijau · Biru. Bukan posisi lampu, bukan papan ketik. "
+      + "Pandangan tetap ke tengah (+).</span>"
+    : "A = MERAH &nbsp;·&nbsp; S = KUNING &nbsp;·&nbsp; D = HIJAU &nbsp;·&nbsp; F = BIRU<br>"
+      + "<span style='font-size:2.6vmin;color:var(--muted)'>"
+      + "Tekan warna tombol yang SAMA dengan warna lampu, bukan posisinya. "
+      + "Pandangan tetap ke tengah (+).</span>");
+  setTimeout(()=>say(""),4500);
+  setTimeout(nextTrial,4600);
+}
+window.addEventListener("keydown", e => {
+  // toLowerCase: tombol fisik bisa mengirim 'A' kalau Caps Lock / Shift.
+  // Tanpa normalisasi, panel tombol mati diam-diam saat Caps Lock menyala.
+  const color = CFG.keymap[String(e.key || "").toLowerCase()];
+  if (!color || !$("s-tesA").classList.contains("on")) return;
+  if (fitPanel || e.repeat || S.onsetMs===null) return;
+  e.preventDefault();
+  if (!$("grid").hidden) recordResponse(color);
+});
+
+/* ---------------- 5. pasif (Kanal 2 dijalankan Python) ---------------- */
+async function finishTesA(){
+  if(sessionLock.lost || S.panelStopped)return;
+  if(fitPanel){try{await fitPanel.finish();}catch(err){fitPanel.fail(err.message);return;} if(S.panelStopped || sessionLock.lost)return;}
+  clearTimers();
+  // MODE UJI: laporkan hasil loop ke document.title supaya bisa dibaca
+  // Chrome headless (--dump-dom) tanpa perlu POST ke server.
+  if (S.test_mode && QS.get("probe") === "loop") {
+    document.title = "LOOP " + JSON.stringify({
+      n_results: S.results.length,
+      indices: S.results.map(r => r.index),
+      n_trials: CFG.n_trials,
+      finished: true,
+      test_mode: S.test_mode
+    });
+  }
+  $("hud").hidden = true; show("passive");
+  // hitung mundur hanya untuk subjek; perekaman sebenarnya dijalankan server
+  let left = CFG.passive_s;
+  if(fitPanel){$("passCount").parentElement.hidden=true;document.querySelector('.passive-reminder').textContent='DJI disiapkan, lalu pengukuran mata berlangsung 30 detik. Tetap di posisi sampai hasil muncul.';}
+  $("passCount").textContent = left;
+  const iv = setInterval(()=>{ left-=1; $("passCount").textContent=Math.max(0,left);
+    if(left<=0) clearInterval(iv); }, 1000);
+
+  const payload = {
+    owner_token: sessionLock.token,
+    test_run: S.test_mode,          // supaya data uji tidak masuk dataset riset
+    nim: S.nim, session_id: S.sessionId,
+    participant_id: S.participantId,
+    consent: S.consent, consent_ts: S.consent_ts,
+    started_at: S.startedAt,
+    kss: S.kss, sleep_window: S.sleep_window,
+    sleep_duration: S.sleep_duration, caffeine: S.caffeine,
+    clock_offset_ms: S.clockOffsetMs,
+    button_latency_ms: CFG.button_latency_ms,
+    passive_s: CFG.passive_s,
+    protocol: { ...CFG, ...(fitPanel?{panel_timing:fitPanel.timing}:{}) },
+    trials: S.results
+  };
+  fetch("/api/session/complete", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(payload)
+  }).then(async r => {
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error || `HTTP ${r.status}`);
+    return res;
+  }).then(res => {
+    clearInterval(iv);
+    $("doneTitle").textContent = res.ok ? "Sesi tersimpan" : "Tersimpan dengan catatan";
+    $("doneMsg").textContent = "Berikut ringkasan pengukuran. Ini bukan keputusan kesiapan praktik." + (fitPanel?" Waktu respons panel adalah estimasi dan belum dikalibrasi.":"");
+    $("resultLinks").hidden = !res.result;
+    if (res.result && window.FitResults) {
+      FitResults.render($("doneDetail"), res.result, {compact:true});
+      $("resultDetailLink").href = '/results?record=' + encodeURIComponent(res.result.record_id);
+    } else {
+      $("doneDetail").textContent = res.message || "Ringkasan terstruktur belum tersedia. Mulai ulang server untuk memakai versi hasil terbaru.";
+    }
+    show("done");
+  }).catch(err => {
+    clearInterval(iv);
+    $("resultLinks").hidden = true;
+    $("doneTitle").textContent = "Gagal menyimpan";
+    $("doneMsg").textContent = "Data trial masih ada di memori. Panggil operator.";
+    $("doneDetail").textContent = String(err);
+    show("done");
+  }).finally(()=>sessionLock.release());
+}
+$("btnAgain").addEventListener("click", () => {
+  location.href = "/";   // kembali ke layar identitas untuk mahasiswa berikutnya
+});
+
+// expose untuk smoke test
+window.__fitscan = { CFG, S, show, measureFps, randFixation, layoutProbe };
+
+/* Probe tata letak: mengukur pusat #fix dan #grid lalu menuliskannya ke
+   document.title supaya bisa dibaca Chrome headless (--dump-dom).
+   Dipakai untuk memastikan titik fiksasi benar-benar berada di pusat grid -
+   kalau bergeser, kepatuhan gaze tidak konsisten antar trial. */
+function layoutProbe(){
+  const f = document.getElementById("fix");
+  const g = document.getElementById("grid");
+  const wasF = f.hidden, wasG = g.hidden;
+  f.hidden = false; g.hidden = false;          // paksa keduanya terlihat
+  const rf = f.getBoundingClientRect(), rg = g.getBoundingClientRect();
+  const fc = [rf.left + rf.width/2, rf.top + rf.height/2];
+  const gc = [rg.left + rg.width/2, rg.top + rg.height/2];
+  const out = {
+    viewport: [window.innerWidth, window.innerHeight],
+    fix_center:  [Math.round(fc[0]), Math.round(fc[1])],
+    grid_center: [Math.round(gc[0]), Math.round(gc[1])],
+    dx: Math.round(fc[0] - gc[0]),
+    dy: Math.round(fc[1] - gc[1]),
+    viewport_center: [Math.round(window.innerWidth/2), Math.round(window.innerHeight/2)],
+    grid_is_square: Math.abs(rg.width - rg.height) < 2,
+    grid_size: [Math.round(rg.width), Math.round(rg.height)],
+    // uji atribut hidden benar-benar menyembunyikan
+    grid_display_when_hidden: null, hud_display_when_hidden: null
+  };
+  f.hidden = wasF; g.hidden = wasG;
+  g.hidden = true;
+  out.grid_display_when_hidden = getComputedStyle(g).display;
+  const hud = document.getElementById("hud"); const wh = hud.hidden;
+  hud.hidden = true;
+  out.hud_display_when_hidden = getComputedStyle(hud).display;
+  hud.hidden = wh; g.hidden = false;
+  return out;
+}
+
+if (QS.get("probe") === "1") {
+  const r = layoutProbe();
+  document.title = "PROBE " + JSON.stringify(r);
+}
+</script>
+</body>
+</html>

@@ -1,18 +1,19 @@
 {
  "tahap_terbit": [
   1,
-  2
+  2,
+  3
  ],
  "berkas": [
   {
    "path": ".gitignore",
-   "bytes": 63,
-   "sha256": "f3c70f125664cf8a3f65469c812aef33f963d849e6e9cfa3e2892c2b292c079c"
+   "bytes": 118,
+   "sha256": "c321bfa3c2f2c00c59e323aef571789af64c6c97c1fa73427bffaeb99bc6bfb0"
   },
   {
    "path": "README.md",
-   "bytes": 3094,
-   "sha256": "2f400ac0890dfabab7c296811cedccdbf9432e64ff4f9d1239561bdd6353d20d"
+   "bytes": 4286,
+   "sha256": "19efd1a0c0533a61f47bdcca7d1499abf66212001b0dce56bf7b1f7d2122bfd1"
   },
   {
    "path": "code/analyzer.py",
@@ -30,6 +31,26 @@
    "sha256": "d3e81a7f354be87861e3c2a4445e061a4b9428e29f68a3978e78d92361e9557a"
   },
   {
+   "path": "code/kiosk.py",
+   "bytes": 23006,
+   "sha256": "7a44360cc29e0c333abb8e50349f24d9846c9d5560f96fc4ad9731352d3b3ea5"
+  },
+  {
+   "path": "code/kiosk_panel.py",
+   "bytes": 5602,
+   "sha256": "4d4a55852c14f16e5a052e05bb3197bb40648c5b8f927e462a1269b0aecbb71b"
+  },
+  {
+   "path": "code/panel_gpio.py",
+   "bytes": 1376,
+   "sha256": "c78fd48a5f6023f577c7aead76aec5aeb1256c844cd3316eba876883dd4e65bb"
+  },
+  {
+   "path": "code/participants.py",
+   "bytes": 3193,
+   "sha256": "3f4bbd1964a03ca1b781271cf5f5354c0ee5b0b1879fc3bc8ad19e4a591a1918"
+  },
+  {
    "path": "code/pipeline.py",
    "bytes": 10931,
    "sha256": "24ecc2e030808a680bd37858687c10173a6cfa146c6e693f79e4a35d6328ad58"
@@ -40,6 +61,11 @@
    "sha256": "0510391340bbf6c48d42be9e6612422db889d7e1787f27778ad2caccd9abd1a7"
   },
   {
+   "path": "code/rfid_identity.py",
+   "bytes": 4092,
+   "sha256": "5415fafe520161a1076a0d58325379c9179e6cad02302a034fb037199e78bd76"
+  },
+  {
    "path": "code/scoring.py",
    "bytes": 14508,
    "sha256": "93e749afc28667b61f6f4877b137272204a97a66e3a04e969745fbae46f4e0eb"
@@ -48,6 +74,101 @@
    "path": "code/scoring_config.json",
    "bytes": 683,
    "sha256": "f91bad2c17a0a2154710330ef777106eb28668c4a00177cca224d230d23c42a6"
+  },
+  {
+   "path": "code/session_guard.py",
+   "bytes": 2722,
+   "sha256": "53fbea04f620b566687c6af3727d0033ecabd627ac5484ee2d619860e58b5770"
+  },
+  {
+   "path": "code/static/app-light.css",
+   "bytes": 13107,
+   "sha256": "1e66e55d400f23aad2e314dbeb2ff0430ecf9b7898acf0edd9d2a9abcd9a166b"
+  },
+  {
+   "path": "code/static/fonts/poppins/OFL.txt",
+   "bytes": 4385,
+   "sha256": "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573"
+  },
+  {
+   "path": "code/static/fonts/poppins/Poppins-Bold.ttf",
+   "bytes": 155996,
+   "sha256": "983676516167748b74de6f4771fb384c664fd913acb8b471122ecacf5da5ea6c"
+  },
+  {
+   "path": "code/static/fonts/poppins/Poppins-Medium.ttf",
+   "bytes": 158576,
+   "sha256": "90373e7d838d32468438fc3e152dca0bdb12edcab99ea639f158790b1ba1fd05"
+  },
+  {
+   "path": "code/static/fonts/poppins/Poppins-Regular.ttf",
+   "bytes": 160316,
+   "sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba"
+  },
+  {
+   "path": "code/static/fonts/poppins/Poppins-SemiBold.ttf",
+   "bytes": 157312,
+   "sha256": "d3bf1bdaf0550e83da9ac0b1d1d9fe6db086835a83aa28578e609a394b9a0286"
+  },
+  {
+   "path": "code/static/fonts/poppins/README.md",
+   "bytes": 671,
+   "sha256": "49dbd122245c343c320702613b3fc3570b95060ba33eb2dfd5e1dbd327a2ec96"
+  },
+  {
+   "path": "code/static/panel-ui.js",
+   "bytes": 3194,
+   "sha256": "2a8801a7ed938bff446330653af5b9255c1c1498bcd5311046c21c04ed4a4284"
+  },
+  {
+   "path": "code/static/profiles.css",
+   "bytes": 1623,
+   "sha256": "a95872ed646a3ec334f8bf02771f4e84e73aa9777994342cd6f38e8a78bd3770"
+  },
+  {
+   "path": "code/static/results-ui.js",
+   "bytes": 8254,
+   "sha256": "56348496cb67423b5c1fb2a905128d8147cc2a7c535d69be88aa743b8287cdbc"
+  },
+  {
+   "path": "code/static/results.css",
+   "bytes": 2755,
+   "sha256": "1796f0db7e2ac0962321aaa5a856dcd31b6c4c20b5410e37ae955fbee65a29d5"
+  },
+  {
+   "path": "code/static/results.html",
+   "bytes": 4184,
+   "sha256": "61189415be20f017a02e93554abd1db238d613d299a25c356e6a72de473bc10b"
+  },
+  {
+   "path": "code/static/results.js",
+   "bytes": 4885,
+   "sha256": "b5dc3ec9cb5d130d88703141c18fd9ccd0a90d293015b298c1f7c65cd909cfa9"
+  },
+  {
+   "path": "code/static/rfid-ui.js",
+   "bytes": 2298,
+   "sha256": "5d894f67bd375a757e1fd337fdbe98b1f184e2d6505f2fa9008bca9b42bb97c4"
+  },
+  {
+   "path": "code/static/session-design.css",
+   "bytes": 19455,
+   "sha256": "6623d002c1dc0630d421135a07d0c471365f4b2d902851f2f05a892c3b0eced6"
+  },
+  {
+   "path": "code/static/session-lock.js",
+   "bytes": 2823,
+   "sha256": "1406dafe5c94f9d19e016614f7b419e9af0b84be82615820852a38498103d5b1"
+  },
+  {
+   "path": "code/static/session.html",
+   "bytes": 40489,
+   "sha256": "0488eebfa16306e03a0be885be8860f4d7b6b6c75870871a1920bf872a875877"
+  },
+  {
+   "path": "code/static/tes_a.html",
+   "bytes": 14133,
+   "sha256": "a9c7960172f42c62cb13a79769f736614a85091b15d3485c3f7589ab9ef9265d"
   },
   {
    "path": "code/tes_a.py",
@@ -78,6 +199,11 @@
    "path": "code/test_scoring.py",
    "bytes": 14530,
    "sha256": "72756b7af625a00fc4cbab0a38922ae59fdeeb58bec7d78459a26eb43c7820dd"
+  },
+  {
+   "path": "code/test_session_locking.py",
+   "bytes": 18370,
+   "sha256": "c0c1cc1dcda0f6f829f62f0572db10473d183b863af24ae6e995dfa030262976"
   },
   {
    "path": "code/uji_kedip_v2.py",

@@ -4,4 +4,7 @@ __pycache__/
 venv/
 .pytest_cache/
 runs/
+participants.json
+rfid_cards.json
+face_landmarker.task
 *.log

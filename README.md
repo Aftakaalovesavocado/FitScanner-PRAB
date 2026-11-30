@@ -12,7 +12,7 @@ Repositori ini dibuka sepotong-sepotong supaya tiap bagian yang tampil sudah pun
 |---|---|---|
 | 1 | Mesin skor, konfigurasi, statistik tes, dokumen rancangan | terbit |
 | 2 | Akuisisi kamera, analisis okular, pipeline | terbit; uji tanpa kamera |
-| 3 | Antarmuka kios, penyimpanan hasil, panduan deployment | menyusul |
+| 3 | Antarmuka kios, penyimpanan hasil, panduan pemasangan lokal | terbit |
 
 Dokumen di `docs/` sengaja dibiarkan memuat catatan auditnya sendiri. Beberapa rancangan awal sudah tidak berlaku dan ditandai di bagian atas berkas, jadi jangan membaca dokumen tanpa membaca penandanya.
 
@@ -38,6 +38,19 @@ python test_robustness.py
 ```
 
 `capture.py` mengambil landmark wajah, `analyzer.py` menghitung metrik kedip dan PERCLOS, sedangkan `pipeline.py` memeriksa kualitas tangkapan sebelum hasil ditafsirkan. Uji di atas menggunakan masukan sintetis: tujuannya memeriksa hitungan dan perilaku saat sinyal terganggu, bukan mengukur akurasi pada peserta. Akuisisi langsung memerlukan kamera, OpenCV, MediaPipe, dan `face_landmarker.task`; berkas model dan rekaman peserta tidak disertakan.
+
+## Menjalankan kios lokal (tahap 3)
+
+Dari `code/`, gunakan lingkungan Python tahap 2. Pada salinan baru, buat satu profil demonstrasi fiktif (perintah ini menolak menimpa registri yang sudah ada):
+
+```bash
+python -c "import json; json.dump({'participants':[{'participant_id':'TEST-P01','participant_name':'Demo 01'}]},open('participants.json','x',encoding='utf-8'))"
+python kiosk.py --host 127.0.0.1 --port 8765 --no-show --no-warmup --serve-only
+```
+
+Buka `http://127.0.0.1:8765/` untuk kios dan `/results` untuk riwayat. Pada salinan baru riwayat kosong; hasil sesi disimpan lokal di `code/runs/`. Hentikan dengan Ctrl+C. Menampilkan kios tidak menguji kamera. Jalankan `python -m unittest test_results_api test_session_locking` untuk menguji hasil dan kepemilikan sesi tanpa peserta nyata.
+
+Mode panel fisik (`kiosk_panel.py`) terpisah dari demo ini. Mode itu membutuhkan Raspberry Pi, kamera yang sesuai, panel GPIO, reader, serta registri kartu lokal. Tentukan jalur reader Linux melalui `FITSCAN_RFID_DEVICE`; jangan unggah registri maupun hasil sesi. Paket ini bukan image Raspberry Pi siap pasang. Font Poppins disertai lisensinya sendiri di `code/static/fonts/poppins/OFL.txt`.
 
 ## Yang perlu dipahami sebelum membaca angkanya
 
