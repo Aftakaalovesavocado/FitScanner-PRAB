@@ -1,12 +1,13 @@
 # MANIFEST — paket publik FIT-SCAN
 
-Total berkas: **15** · **137.6 KB**
+Total berkas: **21** · **224.7 KB**
 
 ## Tahap yang sudah terbit
 
 | Tahap | Isi | Berkas |
 |---|---|---|
 | 1 | mesin skor + dokumen rancangan | 13 |
+| 2 | akuisisi kamera, analisis okular, dan uji sintetis | 6 |
 
 ## Yang sengaja TIDAK disertakan
 
@@ -28,15 +29,21 @@ Path mesin lokal diganti `%USERPROFILE%` / `<PROJECT_ROOT>`. Tidak ada nilai kre
 | Berkas | Bytes |
 |---|---|
 | `.gitignore` | 63 |
-| `README.md` | 2,347 |
+| `README.md` | 3,094 |
+| `code/analyzer.py` | 39,967 |
+| `code/capture.py` | 22,772 |
 | `code/experimental_scoring_config.json` | 1,238 |
+| `code/pipeline.py` | 10,931 |
 | `code/results_store.py` | 12,099 |
 | `code/scoring.py` | 14,508 |
 | `code/scoring_config.json` | 683 |
 | `code/tes_a.py` | 18,471 |
 | `code/test_experimental_scoring.py` | 6,298 |
+| `code/test_frame_timing.py` | 4,326 |
 | `code/test_results_api.py` | 23,164 |
+| `code/test_robustness.py` | 8,519 |
 | `code/test_scoring.py` | 14,530 |
+| `code/uji_kedip_v2.py` | 1,938 |
 | `docs/FIT-SCAN_Alur_Sistem.md` | 15,492 |
 | `docs/FIT-SCAN_Rancangan_Skor.md` | 7,645 |
 | `docs/FIT-SCAN_Riset_Eye_Reflex_OSPAT.md` | 13,628 |

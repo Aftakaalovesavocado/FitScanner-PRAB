@@ -1,6 +1,7 @@
 {
  "tahap_terbit": [
-  1
+  1,
+  2
  ],
  "berkas": [
   {
@@ -10,13 +11,28 @@
   },
   {
    "path": "README.md",
-   "bytes": 2347,
-   "sha256": "14e5cef9b0736fcc2dc3d0efd9ba128f2d519b1bd11e8597da486b06d3ea4292"
+   "bytes": 3094,
+   "sha256": "2f400ac0890dfabab7c296811cedccdbf9432e64ff4f9d1239561bdd6353d20d"
+  },
+  {
+   "path": "code/analyzer.py",
+   "bytes": 39967,
+   "sha256": "dc5eed58630e8a9b87bee272f9da5bcac6fff9cc6b1dee5070836d761934f61a"
+  },
+  {
+   "path": "code/capture.py",
+   "bytes": 22772,
+   "sha256": "6e1f84002c73945d4d86543ce3abde1e5f203e31c9f1b31208f74146a2673028"
   },
   {
    "path": "code/experimental_scoring_config.json",
    "bytes": 1238,
    "sha256": "d3e81a7f354be87861e3c2a4445e061a4b9428e29f68a3978e78d92361e9557a"
+  },
+  {
+   "path": "code/pipeline.py",
+   "bytes": 10931,
+   "sha256": "24ecc2e030808a680bd37858687c10173a6cfa146c6e693f79e4a35d6328ad58"
   },
   {
    "path": "code/results_store.py",
@@ -44,14 +60,29 @@
    "sha256": "b5cb0fa1bef848512f83657b6293b435bbfd9812bd05edecabac5f02b599beeb"
   },
   {
+   "path": "code/test_frame_timing.py",
+   "bytes": 4326,
+   "sha256": "34a7a84a008a34ae5d558d1eb0dae511c82020cd01123b8ca31e2dbaf4ea686d"
+  },
+  {
    "path": "code/test_results_api.py",
    "bytes": 23164,
    "sha256": "eae2eb2a3a8be7e993c915db68a526f28bf1ed318cbf17539ce76f62e2c23507"
   },
   {
+   "path": "code/test_robustness.py",
+   "bytes": 8519,
+   "sha256": "5d12cd680e113ae546b7f5f72b232230464de721aaf4c91753164d8324380e51"
+  },
+  {
    "path": "code/test_scoring.py",
    "bytes": 14530,
    "sha256": "72756b7af625a00fc4cbab0a38922ae59fdeeb58bec7d78459a26eb43c7820dd"
+  },
+  {
+   "path": "code/uji_kedip_v2.py",
+   "bytes": 1938,
+   "sha256": "58bf744699e1f779c11ecd63a14a88274f5250696adc3b3cbec2292d716ac7d3"
   },
   {
    "path": "docs/FIT-SCAN_Alur_Sistem.md",

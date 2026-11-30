@@ -11,7 +11,7 @@ Repositori ini dibuka sepotong-sepotong supaya tiap bagian yang tampil sudah pun
 | Tahap | Isi | Status |
 |---|---|---|
 | 1 | Mesin skor, konfigurasi, statistik tes, dokumen rancangan | terbit |
-| 2 | Akuisisi kamera, analisis okular, pipeline | menyusul |
+| 2 | Akuisisi kamera, analisis okular, pipeline | terbit; uji tanpa kamera |
 | 3 | Antarmuka kios, penyimpanan hasil, panduan deployment | menyusul |
 
 Dokumen di `docs/` sengaja dibiarkan memuat catatan auditnya sendiri. Beberapa rancangan awal sudah tidak berlaku dan ditandai di bagian atas berkas, jadi jangan membaca dokumen tanpa membaca penandanya.
@@ -25,6 +25,19 @@ python -m unittest test_scoring test_experimental_scoring
 ```
 
 Hasil yang diharapkan: 20 uji lulus. Bagian ini tidak butuh kamera, model, maupun data peserta.
+
+## Menjalankan uji tahap 2
+
+Dari folder `code/`, siapkan NumPy dan OpenCV untuk uji waktu tangkapan. Kamera fisik tidak diperlukan:
+
+```bash
+python -m pip install numpy opencv-python
+python analyzer.py --selftest
+python -m unittest test_frame_timing
+python test_robustness.py
+```
+
+`capture.py` mengambil landmark wajah, `analyzer.py` menghitung metrik kedip dan PERCLOS, sedangkan `pipeline.py` memeriksa kualitas tangkapan sebelum hasil ditafsirkan. Uji di atas menggunakan masukan sintetis: tujuannya memeriksa hitungan dan perilaku saat sinyal terganggu, bukan mengukur akurasi pada peserta. Akuisisi langsung memerlukan kamera, OpenCV, MediaPipe, dan `face_landmarker.task`; berkas model dan rekaman peserta tidak disertakan.
 
 ## Yang perlu dipahami sebelum membaca angkanya
 
